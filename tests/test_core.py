@@ -136,6 +136,21 @@ class SerializerTests(unittest.TestCase):
     def test_spaced_slash_is_self_closing_syntax(self):
         self.assertEqual(sanitize("<br />x"), "<br>x")
 
+    def test_html_whitespace_delimits_attributes_and_values(self):
+        policy = Policy(["p"], {"p": ["title"]})
+        for delimiter in ("\f", "\r", "\t"):
+            for source in (
+                f'<p{delimiter}title="x" class="note">text</p>',
+                f'<p title{delimiter}="x" class="note">text</p>',
+                f'<p title={delimiter}"x" class="note">text</p>',
+                f'<p title="x"{delimiter}class="note">text</p>',
+                f'<p title=x{delimiter}class="note">text</p>',
+            ):
+                with self.subTest(source=source):
+                    start = next(tokenize(source))
+                    self.assertEqual(start.attributes, (("title", "x"), ("class", "note")))
+                    self.assertEqual(sanitize(source, policy), '<p title="x">text</p>')
+
 
 class DropElementTests(unittest.TestCase):
     def test_script_content_is_dropped(self):
