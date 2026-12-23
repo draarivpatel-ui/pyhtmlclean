@@ -1,39 +1,45 @@
 # pyhtmlclean
 
-Zero-dependency, allowlist-only HTML and XSS sanitization for Python 3.9 and newer.
+pyhtmlclean takes HTML that somebody else wrote, such as a comment or a post, and returns only the tags, attributes and links you allow. Scripts, event handlers and `javascript:` links are removed.
 
-`pyhtmlclean` is a maintained pure-stdlib replacement for the common use cases of the deprecated Mozilla `bleach` package. It uses an explicit character-stream tokenizer and a canonical serializer. It never strips HTML with regular expressions, never needs a browser or DOM library, and makes no network calls.
+It needs Python 3.9 or newer and nothing else. It covers the common uses of the deprecated Mozilla `bleach` package.
 
 ## Install
 
 ```bash
-pip install pyhtmlclean
+pip install git+https://github.com/draarivpatel-ui/pyhtmlclean
 ```
 
-No runtime dependencies. The package includes a `py.typed` marker for type checkers.
-
-## Verified test count
-
-The offline `unittest` suite passes **502 tests** on Python 3.9:
-
-```bash
-PYTHONPATH=src python3 -m unittest discover -s tests
-```
+The package is not on PyPI yet, so `pip install pyhtmlclean` does not work. It includes a `py.typed` marker for type checkers.
 
 ## Quick start
 
 ```python
 from pyhtmlclean import sanitize, strip_html
 
-sanitize('<p>Hello <strong>world</strong></p><script>alert(1)</script>')
-# '<p>Hello <strong>world</strong></p>'
-
-sanitize('<a href="javascript:alert(1)" onclick="alert(2)">x</a>')
-# '<a>x</a>'
-
-strip_html('<script>alert(1)</script><p>A &amp; B</p>')
-# 'A & B'
+print(sanitize('<p>Hello <strong>world</strong></p><script>alert(1)</script>'))
+print(sanitize('<a href="javascript:alert(1)" onclick="alert(2)">x</a>'))
+print(sanitize('<a href="/my file.pdf">report</a>'))
+print(strip_html('<script>alert(1)</script><p>A &amp; B</p>'))
 ```
+
+Output:
+
+```text
+<p>Hello <strong>world</strong></p>
+<a>x</a>
+<a href="/my%20file.pdf">report</a>
+A & B
+```
+
+## Limits
+
+- Cleaned HTML is safe to put in the body of a page. It is not safe inside a script, a style block or an unquoted attribute.
+- Input over 512 KB, 100,000 tokens or 64 nested elements raises an error instead of being cut short. Catch `HtmlCleanError`, or raise the limits in a policy.
+- `svg`, `math`, `iframe`, `video`, `audio` and form tags are not in any preset. `svg`, `math` and `iframe` cannot be turned on at all.
+- `strip_html` adds no spaces between blocks, so `<p>a</p><p>b</p>` becomes `ab`.
+- Plain web addresses in text are not turned into links.
+- The tests compare the output with what the HTML rules say. They do not run a real browser.
 
 The default preset is `prose`. Choose another preset by name:
 
@@ -134,7 +140,7 @@ The report includes input and output lengths, token count, allowed and stripped 
 
 ## URL hardening
 
-`href`, `src`, `action`, `poster`, `cite`, `background`, `formaction`, `longdesc`, `xlink:href`, `ping`, `attributionsrc`, `data`, `codebase`, `usemap`, `dynsrc`, `lowsrc` and `srcset` are URL-aware. Before the scheme is checked, values are entity-decoded with HTML attribute-value rules and ASCII controls, tabs, newlines and whitespace are removed. This blocks direct and obfuscated forms of `javascript:`, `vbscript:`, `data:`, `file:`, `blob:` and every other scheme not in the explicit allowlist. The five dangerous schemes are hard-blocked even if a custom policy names them.
+`href`, `src`, `action`, `poster`, `cite`, `background`, `formaction`, `longdesc`, `xlink:href`, `ping`, `attributionsrc`, `data`, `codebase`, `usemap`, `dynsrc`, `lowsrc` and `srcset` are URL-aware. Before the scheme is checked, values are entity-decoded with HTML attribute-value rules and ASCII controls, tabs, newlines and non-ASCII whitespace are removed. Plain spaces at the ends are trimmed, and a plain space inside a link is written as `%20`. This blocks direct and obfuscated forms of `javascript:`, `vbscript:`, `data:`, `file:`, `blob:` and every other scheme not in the explicit allowlist. The five dangerous schemes are hard-blocked even if a custom policy names them.
 
 Examples that are blocked:
 
