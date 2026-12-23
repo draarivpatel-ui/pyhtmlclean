@@ -513,6 +513,10 @@ def _split_css_declarations(value: str) -> Optional[List[str]]:
     depth = 0
     for ch in value:
         if quote:
+            if ch in "\n\r\f":
+                # A browser ends the string here, so the rest would be read as
+                # new declarations that were never checked.
+                return None
             current.append(ch)
             if ch == quote:
                 quote = ""
@@ -721,12 +725,9 @@ def sanitize_attributes(
                     existing = pair[1]
                     index = pos
                     break
-            tokens = []
-            for token in existing.split():
-                if token == "opener":
-                    continue
-                if token not in tokens:
-                    tokens.append(token)
+            tokens = [
+                token for token in dict.fromkeys(existing.split()) if token != "opener"
+            ]
             for required in ("noopener", "noreferrer"):
                 if required not in tokens:
                     tokens.append(required)
