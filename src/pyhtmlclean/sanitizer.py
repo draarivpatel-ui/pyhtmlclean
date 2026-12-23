@@ -66,6 +66,22 @@ def _canonical_url_text(raw: str) -> str:
     return "".join(ch for ch in decoded if not _is_ignorable_url_char(ch))
 
 
+def _encode_inner_spaces(raw: str) -> str:
+    """Trim the ends of raw and write each space inside it as %20, as browsers do.
+
+    Deleting the space would point the link at a different file. The result
+    still goes through every scheme check, so a space cannot hide a scheme.
+    """
+
+    start = 0
+    end = len(raw)
+    while start < end and _is_ignorable_url_char(raw[start]):
+        start += 1
+    while end > start and _is_ignorable_url_char(raw[end - 1]):
+        end -= 1
+    return raw[start:end].replace(" ", "%20")
+
+
 def _is_serializer_roundtrip(raw: str, value: str) -> bool:
     """Return whether raw is the serializer form of value and reads back exactly."""
 
@@ -103,7 +119,8 @@ def _looks_like_encoded_scheme_obfuscation(raw: str, canonical: str) -> bool:
     decoding; treating that malformed remainder as hostile avoids depending on
     browser error-recovery details. Ordinary relative names such as
     ``javascriptor`` remain allowed because the next character is ASCII
-    alphanumeric. An exact serializer round trip is not suspicious merely
+    alphanumeric, and names such as ``file.php?a=1&b=2`` because raw spells the
+    scheme name and the next character out without a reference. An exact serializer round trip is not suspicious merely
     because escaping introduced an ampersand: the emitted references are
     unambiguous and read back to the canonical value.
     """
@@ -111,10 +128,13 @@ def _looks_like_encoded_scheme_obfuscation(raw: str, canonical: str) -> bool:
     if "&" not in raw or _is_serializer_roundtrip(raw, canonical):
         return False
     lower = canonical.lower()
+    literal = "".join(ch for ch in raw.lower() if not _is_ignorable_url_char(ch))
     for scheme in BLOCKED_URL_SCHEMES:
         if not lower.startswith(scheme):
             continue
         remainder = lower[len(scheme):]
+        if remainder and remainder[0] != "&" and literal.startswith(scheme + remainder[0]):
+            continue
         if remainder and not (remainder[0].isascii() and remainder[0].isalnum()):
             return True
     return False
@@ -170,6 +190,7 @@ def sanitize_url(
     serializer, since that spelling is what a later sanitize pass tokenizes.
     """
 
+    raw = _encode_inner_spaces(raw)
     url = _sanitize_url_once(raw, policy, allow_fragment, empty_is_document_url)
     if url is None or url == "":
         return url
@@ -632,7 +653,7 @@ def sanitize_attributes(
             continue
 
         attribute_input = "" if raw_value is None else _browser_input(raw_value)
-        value = decode_entities(attribute_input)
+        value = decode_entities_attribute(attribute_input)
         canonical = None  # type: Optional[str]
         if name == "ping":
             canonical = sanitize_ping(attribute_input, policy)
