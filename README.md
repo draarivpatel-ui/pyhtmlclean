@@ -7,10 +7,10 @@ It needs Python 3.9 or newer and nothing else. It covers the common uses of the 
 ## Install
 
 ```bash
-pip install git+https://github.com/draarivpatel-ui/pyhtmlclean
+python3 -m pip install pyhtmlclean
 ```
 
-The package is not on PyPI yet, so `pip install pyhtmlclean` does not work. It includes a `py.typed` marker for type checkers.
+For a source checkout, use `python3 -m pip install .`.
 
 ## Quick start
 
