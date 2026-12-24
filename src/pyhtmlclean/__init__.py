@@ -20,7 +20,9 @@ from .policy import (
 )
 from .sanitizer import (
     DROP_CONTENT_ELEMENTS,
+    AuditReport,
     Sanitizer,
+    audit_html,
     inspect_html,
     sanitize,
     sanitize_srcset,
@@ -33,6 +35,7 @@ from .tokenizer import Token, Tokenizer, tokenize
 __version__ = "1.1.2"
 
 __all__ = [
+    "AuditReport",
     "BASIC_ELEMENTS",
     "DROP_CONTENT_ELEMENTS",
     "DepthLimitError",
@@ -50,6 +53,7 @@ __all__ = [
     "Token",
     "Tokenizer",
     "TokenLimitError",
+    "audit_html",
     "decode_entities",
     "escape_attribute",
     "escape_text",

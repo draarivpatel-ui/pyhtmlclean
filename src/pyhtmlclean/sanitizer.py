@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import asdict, dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .entities import (
@@ -950,32 +951,60 @@ def strip_html(source: str) -> str:
     return decode_entities(cleaned)
 
 
-def inspect_html(source: str, policy: PolicyInput = "prose") -> Dict[str, object]:
-    """Sanitize source and return a JSON-serializable audit report."""
+@dataclass(frozen=True)
+class AuditReport:
+    """The audit of one input, with the fields of the ``inspect_html`` dictionary."""
+
+    input_length: int
+    output_length: int
+    output: str
+    tokens: int
+    elements_allowed: Dict[str, int]
+    elements_stripped: Dict[str, int]
+    elements_dropped: Dict[str, int]
+    attributes_allowed: Dict[str, int]
+    attributes_dropped: Dict[str, int]
+    duplicate_attributes: Dict[str, int]
+    urls_blocked: Dict[str, int]
+    comments_removed: int
+    processing_instructions_removed: int
+    cdata_removed: int
+    doctypes_removed: int
+    nul_bytes_removed: int
+    dropped_text_chars: int
+
+    def as_dict(self) -> Dict[str, object]:
+        """Return a JSON-serializable copy, equal to what ``inspect_html`` returns."""
+
+        return asdict(self)
+
+
+def audit_html(source: str, policy: PolicyInput = "prose") -> AuditReport:
+    """Sanitize source and return a typed audit report."""
 
     resolved = resolve_policy(policy)
     audit = _AuditState()
     output = sanitize_with_policy(source, resolved, audit)
-    report = {
-        "input_length": len(source) if isinstance(source, str) else 0,
-        "output_length": len(output),
-        "output": output,
-        "tokens": audit.token_count,
-        "elements_allowed": _counter_dict(audit.counters["elements_allowed"]),
-        "elements_stripped": _counter_dict(audit.counters["elements_stripped"]),
-        "elements_dropped": _counter_dict(audit.counters["elements_dropped"]),
-        "attributes_allowed": _counter_dict(audit.counters["attributes_allowed"]),
-        "attributes_dropped": _counter_dict(audit.counters["attributes_dropped"]),
-        "duplicate_attributes": _counter_dict(audit.counters["duplicate_attributes"]),
-        "urls_blocked": _counter_dict(audit.counters["urls_blocked"]),
-        "comments_removed": audit.comments_removed,
-        "processing_instructions_removed": audit.processing_instructions_removed,
-        "cdata_removed": audit.cdata_removed,
-        "doctypes_removed": audit.doctypes_removed,
-        "nul_bytes_removed": audit.nul_bytes_removed,
-        "dropped_text_chars": audit.dropped_text_chars,
-    }
-    return report
+    counters = {name: _counter_dict(counter) for name, counter in audit.counters.items()}
+    return AuditReport(
+        input_length=len(source),
+        output_length=len(output),
+        output=output,
+        tokens=audit.token_count,
+        comments_removed=audit.comments_removed,
+        processing_instructions_removed=audit.processing_instructions_removed,
+        cdata_removed=audit.cdata_removed,
+        doctypes_removed=audit.doctypes_removed,
+        nul_bytes_removed=audit.nul_bytes_removed,
+        dropped_text_chars=audit.dropped_text_chars,
+        **counters,
+    )
+
+
+def inspect_html(source: str, policy: PolicyInput = "prose") -> Dict[str, object]:
+    """Sanitize source and return a JSON-serializable audit report."""
+
+    return audit_html(source, policy).as_dict()
 
 
 class Sanitizer:

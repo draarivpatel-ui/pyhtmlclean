@@ -221,6 +221,20 @@ assert report['comments_removed'] == 1
 
 The report includes input and output lengths, token count, allowed and stripped elements, dropped attributes, blocked URL attributes, comments, processing instructions, CDATA sections, doctypes, the count of raw NUL input bytes reported as `nul_bytes_removed`, and dropped raw-text character counts.
 
+### `audit_html(html, policy='prose')`
+
+Does the same and returns an `AuditReport`, a frozen dataclass, so that type checkers and editors know the fields:
+
+```python
+from pyhtmlclean import audit_html
+
+report = audit_html('<p onclick="x">hello</p>')
+assert report.output == '<p>hello</p>'
+assert report.attributes_dropped == {'onclick': 1}
+```
+
+The fields have the names and types of the `inspect_html` dictionary, and `report.as_dict()` returns that dictionary.
+
 ## URL hardening
 
 `href`, `src`, `action`, `poster`, `cite`, `background`, `formaction`, `longdesc`, `xlink:href`, `ping`, `attributionsrc`, `data`, `codebase`, `usemap`, `dynsrc`, `lowsrc` and `srcset` are URL-aware. Before the scheme is checked, values are entity-decoded with HTML attribute-value rules and ASCII controls, tabs, newlines and non-ASCII whitespace are removed. Plain spaces at the ends are trimmed, and a plain space inside a link is written as `%20`. This blocks direct and obfuscated forms of `javascript:`, `vbscript:`, `data:`, `file:`, `blob:` and every other scheme not in the explicit allowlist. The five dangerous schemes are hard-blocked even if a custom policy names them.
