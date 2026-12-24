@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `audit_html`, which returns the report of `inspect_html` as `AuditReport`, a frozen dataclass. `inspect_html` still returns the same dictionary.
+
 ## 1.1.2 - 2026-12-24
 
 The output changes for some inputs, so stored or compared results may differ from 1.1.1.
