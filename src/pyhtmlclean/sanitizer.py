@@ -722,7 +722,8 @@ def sanitize_attributes(
             if "stylesheet" not in lowered and "import" not in lowered:
                 canonical = lowered
         elif name in {"colspan", "rowspan"}:
-            canonical = _integer_attribute(value, 1, 1000)
+            # Only rowspan uses zero to span the remaining rows in the group.
+            canonical = _integer_attribute(value, 0 if name == "rowspan" else 1, 1000)
         elif name in {"width", "height"}:
             canonical = _integer_attribute(value, 0, 100000)
         elif name == "loading":
