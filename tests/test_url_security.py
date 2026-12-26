@@ -2,7 +2,7 @@
 
 import unittest
 
-from pyhtmlclean import POLICY_BASIC, Policy, Sanitizer, sanitize, sanitize_srcset, sanitize_url, tokenize
+from pyhtmlclean import POLICY_BASIC, Policy, sanitize, sanitize_srcset, sanitize_url, tokenize
 
 DANGEROUS_URLS = [
     "javascript:alert(1)",
