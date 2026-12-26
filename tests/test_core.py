@@ -7,7 +7,6 @@ from pyhtmlclean import (
     HtmlCleanError,
     InputTooLargeError,
     InvalidPolicyError,
-    POLICY_BASIC,
     POLICY_STRIP_ALL,
     Policy,
     Sanitizer,

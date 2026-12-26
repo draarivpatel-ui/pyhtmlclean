@@ -2,7 +2,7 @@
 
 import unittest
 
-from pyhtmlclean import POLICY_BASIC, Policy, sanitize, sanitize_style
+from pyhtmlclean import Policy, sanitize, sanitize_style
 
 CSS_PROPERTIES = {
     "color", "background-color", "font-weight", "font-style", "text-align",
