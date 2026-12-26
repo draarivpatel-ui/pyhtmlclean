@@ -55,6 +55,15 @@ class LinksThatStartLikeASchemeTests(unittest.TestCase):
 
 
 class TextIsNotLostTests(unittest.TestCase):
+    def test_zero_rowspan_reaches_the_end_of_the_row_group(self):
+        for tag in ("td", "th"):
+            table = (
+                f'<table><tbody><tr><{tag} rowspan="0">Group</{tag}><td>A</td></tr>'
+                '<tr><td>B</td></tr></tbody></table>'
+            )
+            self.assertEqual(sanitize(table), table)
+        self.assertEqual(sanitize('<td colspan="0">A</td>'), "<td>A</td>")
+
     def test_frame_has_no_content_so_the_page_after_it_is_kept(self):
         self.assertEqual(sanitize('before<frame src="x">after<p>more</p>'), "beforeafter<p>more</p>")
 
