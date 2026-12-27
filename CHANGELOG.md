@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-27
 
-- Added `audit_html`, which returns the report of `inspect_html` as `AuditReport`, a frozen dataclass. `inspect_html` still returns the same dictionary.
+- Added `audit_html`, which returns the report of `inspect_html` as `AuditReport`, a frozen dataclass. `inspect_html` still returns the same dictionary. Contributed by KaranDev316.
+- Documented every element in the built-in presets in the README. Contributed by KaranDev316.
+- Kept `rowspan="0"` on table cells. In HTML it means the cell spans to the end of its row group; it was dropped before. `colspan="0"` is still dropped.
 
 ## 1.1.2 - 2026-12-24
 
